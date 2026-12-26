@@ -1,0 +1,155 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMood(mood) {
+      return mood is string && mood in ['FRIENDLY', 'HAPPY', 'CARING', 'CURIOUS', 'PLAYFUL', 'THINKING'];
+    }
+
+    function isValidMode(mode) {
+      return mode is string && mode in ['TEXT', 'VOICE'];
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.preferredName is string && data.preferredName.size() <= 50 &&
+        data.voiceSpeed is number && data.voiceSpeed >= 0.5 && data.voiceSpeed <= 2.0 &&
+        data.voicePitch is number && data.voicePitch >= 0.6 && data.voicePitch <= 1.5 &&
+        data.autoSpeakEnabled is bool &&
+        data.onboardingCompleted is bool &&
+        data.languageMode is string && data.languageMode in ['HINDI', 'HINGLISH', 'MIXED'] &&
+        data.avatarMode is string && data.avatarMode in ['STYLIZED_3D', 'COSMIC_VECTOR'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240 &&
+        data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000 &&
+        isValidMood(data.mood) &&
+        isValidMode(data.mode) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, userId, conversationId) {
+      return data.userId is string && data.userId == userId &&
+        data.conversationId is string && data.conversationId == conversationId &&
+        data.sender is string && data.sender in ['USER', 'AI'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 6000 &&
+        isValidMood(data.emotion) &&
+        isValidMode(data.inputMode) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // Per-user settings & preferences document (no passwords or sensitive fields stored)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'preferredName', 'voiceSpeed', 'voicePitch',
+          'autoSpeakEnabled', 'onboardingCompleted', 'languageMode', 'avatarMode',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'preferredName', 'voiceSpeed', 'voicePitch',
+          'autoSpeakEnabled', 'onboardingCompleted', 'languageMode', 'avatarMode',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'preferredName', 'voiceSpeed', 'voicePitch',
+          'autoSpeakEnabled', 'onboardingCompleted', 'languageMode', 'avatarMode',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // User-owned conversations
+      match /conversations/{conversationId} {
+        allow get: if isOwner(userId) && isValidId(conversationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(conversationId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'lastMessagePreview', 'messageCount',
+            'mood', 'mode', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'lastMessagePreview', 'messageCount',
+            'mood', 'mode', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidConversation(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(conversationId) &&
+          isValidConversation(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'lastMessagePreview', 'messageCount', 'mood', 'mode', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+
+        // User-owned messages inside a conversation
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(conversationId);
+
+          allow create: if isOwner(userId) &&
+            isValidId(conversationId) &&
+            isValidId(messageId) &&
+            incoming().keys().hasAll([
+              'userId', 'conversationId', 'sender', 'text', 'emotion', 'inputMode', 'createdAt'
+            ]) &&
+            incoming().keys().hasOnly([
+              'userId', 'conversationId', 'sender', 'text', 'emotion', 'inputMode', 'createdAt'
+            ]) &&
+            isValidChatMessage(incoming(), userId, conversationId) &&
+            existsAfter(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        }
+      }
+    }
+  }
+}

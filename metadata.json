@@ -1,0 +1,6 @@
+{
+  "name": "PRACCHII AI",
+  "description": "A futuristic 3D Hindi virtual AI companion with voice conversation, expressive animated avatar, and secure cloud history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

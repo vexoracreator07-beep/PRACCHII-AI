@@ -1,0 +1,68 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User profile preferences and Hindi voice settings for PRACCHII AI, stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase Auth UID matching the document ID." },
+        "displayName": { "type": "string", "description": "Display name sourced from Google Sign-In profile." },
+        "preferredName": { "type": "string", "description": "Optional nickname PRACCHII uses when greeting the user." },
+        "voiceSpeed": { "type": "number", "description": "Hindi TTS speech rate multiplier between 0.5 and 2.0." },
+        "voicePitch": { "type": "number", "description": "Hindi TTS speech pitch multiplier between 0.6 and 1.5." },
+        "autoSpeakEnabled": { "type": "boolean", "description": "Whether PRACCHII automatically reads AI replies aloud." },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether the user completed the onboarding carousel." },
+        "languageMode": { "type": "string", "enum": ["HINDI", "HINGLISH", "MIXED"], "description": "Preferred conversation style." },
+        "avatarMode": { "type": "string", "enum": ["STYLIZED_3D", "COSMIC_VECTOR"], "description": "3D portrait avatar or animated cosmic fallback avatar." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "displayName", "preferredName", "voiceSpeed", "voicePitch", "autoSpeakEnabled", "onboardingCompleted", "languageMode", "avatarMode", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A user-owned chat or voice session with PRACCHII AI.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID matching path parameter." },
+        "title": { "type": "string", "description": "Short conversation title derived from the first user prompt." },
+        "lastMessagePreview": { "type": "string", "description": "Snippet of the latest message in the thread." },
+        "messageCount": { "type": "integer", "description": "Total persisted messages in this conversation." },
+        "mood": { "type": "string", "enum": ["FRIENDLY", "HAPPY", "CARING", "CURIOUS", "PLAYFUL", "THINKING"], "description": "Last dominant expression mood." },
+        "mode": { "type": "string", "enum": ["TEXT", "VOICE"], "description": "Whether started via text chat or voice screen." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "title", "lastMessagePreview", "messageCount", "mood", "mode", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single message turn inside a user-owned PRACCHII AI conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Denormalized owner UID matching parent userId path." },
+        "conversationId": { "type": "string", "description": "Parent conversation document ID." },
+        "sender": { "type": "string", "enum": ["USER", "AI"], "description": "Message author role." },
+        "text": { "type": "string", "description": "UTF-8 Hindi/Hinglish/English message content." },
+        "emotion": { "type": "string", "enum": ["FRIENDLY", "HAPPY", "CARING", "CURIOUS", "PLAYFUL", "THINKING"], "description": "PRACCHII avatar expression tag for this message." },
+        "inputMode": { "type": "string", "enum": ["TEXT", "VOICE"], "description": "How the turn was created." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "conversationId", "sender", "text", "emotion", "inputMode", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Per-user settings and voice configuration."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User-specific conversation metadata."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Ordered conversation messages."
+    }
+  }
+}

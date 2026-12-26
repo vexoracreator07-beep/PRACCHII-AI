@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">PRACCHII AI</string>
+    <string name="brand_tagline">आपकी स्मार्ट हिंदी AI साथी</string>
+    <string name="ai_identity_badge">AI वर्चुअल साथी • इंसान नहीं</string>
+    <string name="greeting_subtitle">मैं PRACCHII हूँ — आपकी AI दोस्त। पढ़ाई, सवाल या रोज़ के काम में मदद चाहिए?</string>
+    <string name="btn_start_chat">चैट शुरू करें</string>
+    <string name="btn_start_voice">वॉइस बातचीत</string>
+    <string name="status_online">AI ऑनलाइन</string>
+    <string name="status_thinking">सोच रही हूँ…</string>
+    <string name="status_listening">सुन रही हूँ…</string>
+    <string name="status_speaking">बोल रही हूँ…</string>
+    <string name="mic_permission_title">माइक्रोफ़ोन की अनुमति</string>
+    <string name="mic_permission_rationale">आपकी हिंदी आवाज़ सुनकर जवाब देने के लिए PRACCHII को केवल आपके बोलने के समय माइक्रोफ़ोन की अनुमति चाहिए। कोई भी ऑडियो छिपकर रिकॉर्ड या सेव नहीं किया जाता।</string>
+    <string name="sign_in_google">Google से साइन इन करें</string>
+    <string name="sign_in_note">Firebase सुरक्षा के लिए Google साइन-इन उपयोग किया जाता है। आपके पासवर्ड या निजी डेटा को Firestore में सेव नहीं किया जाता।</string>
+    <string name="privacy_notice_short">PRACCHII एक AI कैरेक्टर है, असली इंसान नहीं। सभी बातचीत सुरक्षित और सम्मानजनक रखी जाती हैं।</string>
+</resources>
